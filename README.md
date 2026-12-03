@@ -116,6 +116,32 @@ python examples/backend_usage_example.py
 
 Eğitilmiş modelin FastAPI backend'e bağlanması için `docs/backend_integration.md` belgesi hazırlanmıştır.
 
+### Uyarı, Bildirim ve Teknik Ekip Eskalasyon Akışı
+
+1. Anomali tespit edildiğinde skor ve tüketim oranına göre `low` / `medium` / `high` riskli bir **Alert** oluşturulur (1 saat içindeki tekrarlar tek uyarıda birleştirilir).
+2. `medium` ve `high` riskli uyarılarda ev sahibine benzersiz `/respond/{token}` bağlantısı içeren e-posta (SMTP / mock) ve SMS (`MockSmsProvider`) gönderilir.
+3. Ev sahibi yanıt seçenekleri:
+   - `no_issue` → `resolved_false_alarm`
+   - `resolved` → `resolved_by_user`
+   - `need_technician` → `escalated` ve otomatik `ServiceRequest` kaydı açılır.
+4. `RESPONSE_TIMEOUT_MINUTES` (varsayılan `30` dk) içinde yanıt gelmezse 1 kez hatırlatma gönderilir; `high` riskli uyarılarda hatırlatma sonrası da yanıt gelmezse otomatik eskalasyon uygulanır.
+
+**Yeni `.env` ayarları (`backend/.env.example`):** `APP_BASE_URL`, `RESPONSE_TIMEOUT_MINUTES`, `ALERT_DEDUP_WINDOW_MINUTES`, `ALERT_MEDIUM_SCORE_THRESHOLD`, `ALERT_HIGH_SCORE_THRESHOLD`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `FROM_EMAIL` (SMTP boş bırakılırsa mock moda düşer).
+
+**Yeni Endpoint'ler (`/api/v1`):**
+- `GET /api/v1/alerts`, `GET /api/v1/alerts/{id}`
+- `GET /api/v1/respond/{token}`, `POST /api/v1/respond/{token}`
+- `GET /api/v1/service-requests`, `PATCH /api/v1/service-requests/{id}`
+- `POST /api/v1/alerts/test-trigger?apartment_id=...` (yalnızca `DEBUG=True`)
+
+### Otomatik Tarayıcı ve Canlı Veri Simülasyonu (`/api/v1/scanner`)
+
+Tüm daireleri periyodik olarak tarayan arka plan döngüsü (`ENABLE_ANOMALY_SCANNER`) açıldığında her turda tüm daireler değerlendirilir:
+- `Şüpheli` / `Anormal` durumlarda uyarı oluşturulur veya 1 saatlik pencere içinde birleştirilir.
+- Daire `Normal`'e döndüğünde bekleyen açık uyarılar `resolved_auto_normal` olarak kapatılır ve mail gönderilmez.
+- `DEMO_SIMULATION=True` iken sanal saat her turda `SIM_STEP_HOURS` kadar ilerler ve veri seti sonunda başa sarar.
+- Endpoint'ler: `GET /api/v1/scanner/status`, `POST /api/v1/scanner/run-once`, `POST /api/v1/scanner/start`, `POST /api/v1/scanner/stop`.
+
 Temel kullanım:
 
 ```python

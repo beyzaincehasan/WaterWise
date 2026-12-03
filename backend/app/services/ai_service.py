@@ -158,9 +158,11 @@ def run_anomaly_detection(
             detail=f"Model yapılandırma hatası: {str(e)}",
         )
 
-    # 5. Loglama (Şüpheli veya Anormal ise veritabanına kaydet)
+    # 5. Loglama (Şüpheli veya Anormal ise veritabanına kaydet ve uyarı oluştur)
     if request.save_log and raw_result["status"] in ("Şüpheli", "Anormal"):
         save_anomaly_log(db, raw_result, is_demo=False)
+        from backend.app.services.alert_service import create_or_merge_alert
+        create_or_merge_alert(db, raw_result)
 
     return AnomalyPredictionResponse(**raw_result)
 

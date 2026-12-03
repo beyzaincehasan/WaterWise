@@ -305,3 +305,85 @@ export function shouldTriggerNotification(status: AnomalyStatus): boolean {
   return status === "Anormal";
 }
 
+// ---------------------------------------------------------------------------
+// Uyarı (Alert), Bildirim, Yanıt ve Teknik Servis Modelleri
+// ---------------------------------------------------------------------------
+
+export type RiskLevel = "low" | "medium" | "high";
+
+export type AlertStatus =
+  | "open"
+  | "notified"
+  | "reminded"
+  | "resolved_false_alarm"
+  | "resolved_by_user"
+  | "escalated";
+
+export type RespondAction = "no_issue" | "resolved" | "need_technician";
+
+export type ServiceRequestStatus = "open" | "assigned" | "done";
+
+export interface NotificationItem {
+  id: number;
+  alert_id: number;
+  channel: "email" | "sms" | string;
+  recipient: string;
+  message: string;
+  status: "sent" | "failed" | "mock" | string;
+  sent_at: string;
+}
+
+export interface AlertItem {
+  id: number;
+  apartment_id: string;
+  risk_level: RiskLevel;
+  status: AlertStatus;
+  anomaly_details: Record<string, unknown>;
+  response_token: string;
+  created_at: string;
+  notified_at: string | null;
+  reminder_sent_at: string | null;
+  responded_at: string | null;
+  notifications: NotificationItem[];
+}
+
+export interface RespondInfoResponse {
+  alert_id: number;
+  apartment_id: string;
+  risk_level: RiskLevel;
+  status: AlertStatus;
+  already_responded: boolean;
+  anomaly_details: Record<string, unknown>;
+  created_at: string;
+  notified_at: string | null;
+  responded_at: string | null;
+}
+
+export interface RespondRequest {
+  action: RespondAction;
+  note?: string;
+}
+
+export interface ServiceRequestItem {
+  id: number;
+  alert_id: number;
+  apartment_id: string;
+  reason: "user_requested" | "auto_escalated" | string;
+  status: ServiceRequestStatus;
+  created_at: string;
+  notes: string | null;
+}
+
+export interface RespondResultResponse {
+  alert_id: number;
+  status: AlertStatus;
+  responded_at: string;
+  service_request: ServiceRequestItem | null;
+  message: string;
+}
+
+export interface ServiceRequestUpdate {
+  status: ServiceRequestStatus;
+  notes?: string;
+}
+

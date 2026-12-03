@@ -101,5 +101,54 @@ class Apartment(Base):
     id = Column(String(20), primary_key=True)  # APT_001..APT_028
     cluster_name = Column(String(20), nullable=True)
     has_profile = Column(Boolean, default=True)  # Eğitilmiş normal profili var mı?
+    email = Column(String(255), nullable=True)  # Ev sahibi e-posta adresi
+    phone = Column(String(50), nullable=True)  # Ev sahibi telefon numarası
     created_at = Column(DateTime, default=datetime.utcnow)
+
+
+class Alert(Base):
+    """Anomali tespiti sonrası oluşturulan uyarı ve kullanıcı yanıt takip kaydı."""
+    __tablename__ = "alerts"
+
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    apartment_id = Column(String(20), nullable=False, index=True)
+    risk_level = Column(String(20), nullable=False, index=True)  # 'low', 'medium', 'high'
+    status = Column(String(30), nullable=False, default="open", index=True)
+    # Durumlar: 'open', 'notified', 'reminded', 'resolved_false_alarm', 'resolved_by_user', 'escalated'
+    anomaly_details = Column(Text, nullable=True)  # JSON/metin detaylar
+    response_token = Column(String(128), nullable=False, unique=True, index=True)
+    created_at = Column(DateTime, default=datetime.utcnow, nullable=False)
+    notified_at = Column(DateTime, nullable=True)
+    reminder_sent_at = Column(DateTime, nullable=True)
+    responded_at = Column(DateTime, nullable=True)
+
+    __table_args__ = (
+        Index("ix_alerts_apt_status", "apartment_id", "status"),
+    )
+
+
+class Notification(Base):
+    """Ev sahibine gönderilen e-posta/SMS bildirim kayıtları."""
+    __tablename__ = "notifications"
+
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    alert_id = Column(Integer, nullable=False, index=True)
+    channel = Column(String(20), nullable=False)  # 'email' veya 'sms'
+    recipient = Column(String(255), nullable=False)
+    message = Column(Text, nullable=False)
+    status = Column(String(20), nullable=False)  # 'sent', 'failed', 'mock'
+    sent_at = Column(DateTime, default=datetime.utcnow, nullable=False)
+
+
+class ServiceRequest(Base):
+    """Kullanıcı talebi veya otomatik eskalasyon sonucu açılan teknik ekip kaydı."""
+    __tablename__ = "service_requests"
+
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    alert_id = Column(Integer, nullable=False, index=True)
+    apartment_id = Column(String(20), nullable=False, index=True)
+    reason = Column(String(30), nullable=False)  # 'user_requested' veya 'auto_escalated'
+    status = Column(String(20), nullable=False, default="open", index=True)  # 'open', 'assigned', 'done'
+    created_at = Column(DateTime, default=datetime.utcnow, nullable=False)
+    notes = Column(Text, nullable=True)
 

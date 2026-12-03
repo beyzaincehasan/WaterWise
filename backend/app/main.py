@@ -8,8 +8,9 @@
 """
 from __future__ import annotations
 
+import asyncio
 import logging
-from contextlib import asynccontextmanager
+from contextlib import asynccontextmanager, suppress
 from typing import AsyncGenerator
 
 from fastapi import FastAPI, Request, status
@@ -17,14 +18,30 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, RedirectResponse
 
 from backend.app.config import settings
-from backend.app.database import init_db
-from backend.app.routers import anomalies, apartments, consumption, health
+from backend.app.database import SessionLocal, init_db
+from backend.app.routers import alerts, anomalies, apartments, consumption, health, scanner
 from backend.app.services.ai_service import get_detector
+from backend.app.services.alert_scanner import alert_scanner
+from backend.app.services.alert_service import process_alert_timeouts
 from src.predict import WaterWiseInputError, WaterWiseModelError
 
 # Loglama ayarı
 logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(name)s: %(message)s")
 logger = logging.getLogger("waterwise.api")
+
+
+async def _alert_timeout_loop() -> None:
+    """Periyodik olarak yanıt süresi dolan uyarıları kontrol eder."""
+    while True:
+        try:
+            db = SessionLocal()
+            try:
+                process_alert_timeouts(db)
+            finally:
+                db.close()
+        except Exception as exc:
+            logger.exception("Uyarı zaman aşımı kontrolünde hata: %s", exc)
+        await asyncio.sleep(settings.ALERT_SCHEDULER_INTERVAL_SECONDS)
 
 
 @asynccontextmanager
@@ -46,7 +63,24 @@ async def lifespan(app: FastAPI) -> AsyncGenerator:
     except Exception as e:
         logger.error(f"AI Modeli yüklenirken hata oluştu: {e}")
 
+    # 3. Uyarı zaman aşımı arka plan görevini başlat
+    scheduler_task = None
+    if settings.ENABLE_ALERT_SCHEDULER:
+        scheduler_task = asyncio.create_task(_alert_timeout_loop())
+        logger.info("Uyarı zaman aşımı kontrol döngüsü başlatıldı.")
+
+    # 4. Otomatik anomali tarayıcı döngüsünü başlat
+    if settings.ENABLE_ANOMALY_SCANNER:
+        alert_scanner.start()
+
     yield
+
+    await alert_scanner.stop()
+
+    if scheduler_task is not None:
+        scheduler_task.cancel()
+        with suppress(asyncio.CancelledError):
+            await scheduler_task
 
     logger.info("WaterWise Backend kapatılıyor...")
 
@@ -115,6 +149,10 @@ app.include_router(health.router)
 app.include_router(apartments.router, prefix=settings.API_V1_STR)
 app.include_router(consumption.router, prefix=settings.API_V1_STR)
 app.include_router(anomalies.router, prefix=settings.API_V1_STR)
+app.include_router(alerts.router, prefix=settings.API_V1_STR)
+app.include_router(alerts.respond_router, prefix=settings.API_V1_STR)
+app.include_router(alerts.service_requests_router, prefix=settings.API_V1_STR)
+app.include_router(scanner.router, prefix=settings.API_V1_STR)
 
 
 @app.get("/", include_in_schema=False)

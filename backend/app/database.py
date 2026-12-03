@@ -40,7 +40,19 @@ def get_db() -> Generator:
 
 
 def init_db() -> None:
-    """Tüm modellerin tablolarını veritabanında oluşturur."""
+    """Tüm modellerin tablolarını veritabanında oluşturur ve eksik sütunları tamamlar."""
     import backend.app.models  # Modelleri Base metadata'sına kaydetmek için içe aktar
+    from sqlalchemy import inspect, text
+
     Base.metadata.create_all(bind=engine)
+
+    # Mevcut 'apartments' tablosunda email/phone sütunları yoksa güvenli şekilde ekle
+    inspector = inspect(engine)
+    if "apartments" in inspector.get_table_names():
+        existing_cols = {col["name"] for col in inspector.get_columns("apartments")}
+        with engine.begin() as conn:
+            if "email" not in existing_cols:
+                conn.execute(text("ALTER TABLE apartments ADD COLUMN email VARCHAR(255)"))
+            if "phone" not in existing_cols:
+                conn.execute(text("ALTER TABLE apartments ADD COLUMN phone VARCHAR(50)"))
 

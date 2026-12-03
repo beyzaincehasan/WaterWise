@@ -9,6 +9,12 @@ import type {
   DemoSimulateResponse,
   FixtureBreakdownItem,
   HealthResponse,
+  RespondInfoResponse,
+  RespondRequest,
+  RespondResultResponse,
+  ServiceRequestItem,
+  ServiceRequestUpdate,
+  AlertItem,
 } from './types';
 
 const BASE_URL: string =
@@ -103,6 +109,39 @@ export const api = {
   simulateDemo: (body: DemoSimulateRequest) =>
     request<DemoSimulateResponse>('/api/v1/anomalies/simulate-demo', {
       method: 'POST',
+      body: JSON.stringify(body),
+    }),
+
+  alerts: (params?: { apartmentId?: string; status?: string; riskLevel?: string; limit?: number }) =>
+    request<AlertItem[]>(
+      `/api/v1/alerts${buildQuery({
+        apartment_id: params?.apartmentId,
+        status: params?.status,
+        risk_level: params?.riskLevel,
+        limit: params?.limit ?? 50,
+      })}`,
+    ),
+
+  respondInfo: (token: string) =>
+    request<RespondInfoResponse>(`/api/v1/respond/${encodeURIComponent(token)}`),
+
+  submitRespond: (token: string, body: RespondRequest) =>
+    request<RespondResultResponse>(`/api/v1/respond/${encodeURIComponent(token)}`, {
+      method: 'POST',
+      body: JSON.stringify(body),
+    }),
+
+  serviceRequests: (params?: { apartmentId?: string; status?: string }) =>
+    request<ServiceRequestItem[]>(
+      `/api/v1/service-requests${buildQuery({
+        apartment_id: params?.apartmentId,
+        status: params?.status,
+      })}`,
+    ),
+
+  updateServiceRequest: (id: number, body: ServiceRequestUpdate) =>
+    request<ServiceRequestItem>(`/api/v1/service-requests/${id}`, {
+      method: 'PATCH',
       body: JSON.stringify(body),
     }),
 };

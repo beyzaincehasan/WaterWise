@@ -68,10 +68,10 @@ def load_from_parquet(path: Path, db: Session, batch_size: int = 15000) -> None:
     if "value_liters" not in df.columns and "value" in df.columns:
         df["value_liters"] = (df["value"] * 1000.0).round(3)
 
-    insert_records_dataframe(df, db, batch_size=batch_size)
+    insert_records_dataframe(df, db, batch_size=batch_size, replace=replace)
 
 
-def load_from_csv(path: Path, db: Session, batch_size: int = 15000) -> None:
+def load_from_csv(path: Path, db: Session, batch_size: int = 15000, include_common_areas: bool = False, replace: bool = True) -> None:
     """Ham CSV dosyasından (HSB_Living_Lab_Water_Consumption_Anonymized.csv) veri aktarımı."""
     print(f"[*] CSV dosyası okunuyor (noktalı virgül ayırıcı): {path}")
     df = pd.read_csv(
@@ -92,6 +92,15 @@ def load_from_csv(path: Path, db: Session, batch_size: int = 15000) -> None:
         print(f"[*] {dup_count} adet yinelenen satır temizleniyor...")
         df = df.drop_duplicates()
 
+    # 1b. Ortak alan (apartment = NULL) kayıtlarını isteğe göre filtrele
+    if not include_common_areas:
+        before = len(df)
+        df = df[df["apartment"].notna()].copy()
+        print(f"[*] Ortak alan (apartment=NULL) satırları filtrelendi: {before - len(df):,} satır atlandı, {len(df):,} daire satırı kaldı.")
+
+    # İndeksi sıfırla (to_utc 0-tabanlı indeks döndürür)
+    df = df.reset_index(drop=True)
+
     # 2. Zaman damgalarını yerel saatten (Europe/Stockholm) UTC'ye dönüştür
     print("[*] Zaman damgaları UTC'ye dönüştürülüyor (Europe/Stockholm DST)...")
     df["timestamp_utc"] = to_utc(df["timestamp"])
@@ -108,19 +117,29 @@ def load_from_csv(path: Path, db: Session, batch_size: int = 15000) -> None:
     if "type" in df.columns:
         df["water_type"] = df["type"].map(WATER_TYPE_MAP).fillna("unknown")
 
-    insert_records_dataframe(df, db, batch_size=batch_size)
+    insert_records_dataframe(df, db, batch_size=batch_size, replace=replace)
 
 
-def insert_records_dataframe(df: pd.DataFrame, db: Session, batch_size: int = 15000) -> None:
+def insert_records_dataframe(df: pd.DataFrame, db: Session, batch_size: int = 15000, replace: bool = True) -> None:
     """Hazırlanan DataFrame'i toplu olarak veritabanına ekler."""
+    if replace:
+        existing_count = db.query(ConsumptionRecord).count()
+        if existing_count > 0:
+            print(f"[*] Mevcut {existing_count:,} tüketim kaydı (sentetik/eski) temizleniyor...")
+            db.query(ConsumptionRecord).delete()
+            db.commit()
+
     # Daire tablosunu güncelle
     unique_apts = df["apartment"].dropna().unique()
     print(f"[*] Tespit edilen daire sayısı: {len(unique_apts)}")
     for apt in sorted(unique_apts):
+        c_series = df.loc[df["apartment"] == apt, "cluster_name"].dropna() if "cluster_name" in df.columns else pd.Series(dtype=str)
+        c_name = c_series.iloc[0] if not c_series.empty else None
         existing = db.query(Apartment).filter_by(id=apt).first()
         if not existing:
-            c_name = df.loc[df["apartment"] == apt, "cluster_name"].dropna().iloc[0] if "cluster_name" in df.columns else None
             db.add(Apartment(id=apt, cluster_name=c_name, has_profile=True))
+        elif c_name and existing.cluster_name != c_name:
+            existing.cluster_name = c_name
     db.commit()
 
     total_rows = len(df)
@@ -171,6 +190,8 @@ def main():
     parser.add_argument("--csv", type=str, help="Ham CSV dosyası yolu (HSB Living Lab)")
     parser.add_argument("--parquet", type=str, help="İşlenmiş parquet dosyası yolu")
     parser.add_argument("--batch-size", type=int, default=15000, help="Toplu ekleme parti büyüklüğü")
+    parser.add_argument("--append", action="store_true", help="Mevcut consumption_records kayıtlarını silmeden ekle")
+    parser.add_argument("--include-common-areas", action="store_true", help="apartment=NULL olan ortak alan kayıtlarını da aktar")
     args = parser.parse_args()
 
     # Tabloları oluştur
@@ -185,7 +206,13 @@ def main():
         if args.parquet or (not args.csv and parquet_path.exists()):
             load_from_parquet(parquet_path, db, batch_size=args.batch_size)
         elif csv_path.exists():
-            load_from_csv(csv_path, db, batch_size=args.batch_size)
+            load_from_csv(
+                csv_path,
+                db,
+                batch_size=args.batch_size,
+                include_common_areas=args.include_common_areas,
+                replace=not args.append,
+            )
         else:
             print(f"[!] Belirtilen veri dosyası bulunamadı:")
             print(f"    CSV aranan: {csv_path}")

@@ -156,8 +156,10 @@ def seed_demo_data(target_apartments: list[str] | None = None) -> None:
     db: Session = SessionLocal()
 
     if target_apartments is None:
-        # APT_011 (örnek senaryodaki daire) + ilk birkaç daire
-        target_apartments = ["APT_011", "APT_001", "APT_002", "APT_003", "APT_004", "APT_005"]
+        # Tüm 28 daire — normal_profiles.json'daki gerçek profil istatistikleri kullanılarak
+        # sentetik/demo kayıtlar üretilir. Üretilen veri tamamen sentetik olup
+        # gerçek tüketim ölçümlerini temsil etmez.
+        target_apartments = [f"APT_{i:03d}" for i in range(1, 29)]
 
     profiles_file = settings.PROFILES_FILE
     if not profiles_file.exists():

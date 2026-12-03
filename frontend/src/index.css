@@ -2098,3 +2098,229 @@ input[type='range']::-moz-range-thumb {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* -------------------------------------------------------------------------
+   /respond/:token & Uyarılar / Teknik Servis Paneli
+   ------------------------------------------------------------------------- */
+
+.respond-shell {
+  position: relative;
+  z-index: 1;
+  max-width: 640px;
+  margin: 0 auto;
+  padding: 24px 16px 64px;
+}
+
+.respond-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.respond-home-link {
+  text-decoration: none;
+}
+
+.respond-card {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.respond-card__top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.respond-apt {
+  font-size: 1.75rem;
+  font-weight: 700;
+}
+
+.respond-summary {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12px;
+}
+
+.respond-stat {
+  background: rgba(6, 38, 63, 0.55);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-sm);
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.respond-message {
+  background: rgba(56, 189, 248, 0.08);
+  border-left: 3px solid var(--aqua);
+  padding: 10px 14px;
+  border-radius: 8px;
+}
+
+.respond-notice {
+  padding: 14px 16px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--glass-border-strong);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.respond-notice--ok {
+  background: rgba(52, 211, 153, 0.14);
+  border-color: rgba(52, 211, 153, 0.45);
+}
+
+.respond-notice--info {
+  background: rgba(251, 191, 36, 0.12);
+  border-color: rgba(251, 191, 36, 0.4);
+}
+
+.respond-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.respond-label {
+  font-size: 0.9rem;
+  color: var(--muted);
+}
+
+.respond-textarea {
+  width: 100%;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--glass-border);
+  background: rgba(2, 12, 27, 0.55);
+  color: var(--text);
+  padding: 12px;
+  font: inherit;
+  resize: vertical;
+}
+
+.respond-textarea:focus {
+  outline: none;
+  border-color: var(--aqua);
+}
+
+.respond-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 4px;
+}
+
+.respond-btn {
+  width: 100%;
+  padding: 15px 18px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--glass-border-strong);
+  font-weight: 600;
+  font-size: 1rem;
+  cursor: pointer;
+  transition: transform 0.15s var(--ease-out), opacity 0.15s;
+}
+
+.respond-btn:hover:not(:disabled) {
+  transform: translateY(-1px);
+}
+
+.respond-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.respond-btn--ok {
+  background: rgba(52, 211, 153, 0.22);
+  border-color: rgba(52, 211, 153, 0.55);
+}
+
+.respond-btn--aqua {
+  background: rgba(56, 189, 248, 0.22);
+  border-color: rgba(56, 189, 248, 0.55);
+}
+
+.respond-btn--alert {
+  background: rgba(248, 113, 113, 0.22);
+  border-color: rgba(248, 113, 113, 0.55);
+}
+
+.alerts-grid {
+  display: grid;
+  grid-template-columns: 1.15fr 0.85fr;
+  gap: 20px;
+}
+
+.select-sm {
+  border-radius: 999px;
+  border: 1px solid var(--glass-border);
+  background: rgba(6, 38, 63, 0.75);
+  color: var(--text);
+  padding: 6px 12px;
+  font: inherit;
+  font-size: 0.85rem;
+}
+
+.alert-meta-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.respond-inline-link {
+  color: var(--aqua-soft);
+  font-size: 0.85rem;
+  text-decoration: underline;
+}
+
+.notif-list {
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px solid var(--glass-border);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.notif-item {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: 0.85rem;
+}
+
+.sr-notes {
+  margin-top: 6px;
+  font-size: 0.9rem;
+}
+
+.sr-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+@media (max-width: 960px) {
+  .alerts-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 560px) {
+  .respond-summary {
+    grid-template-columns: 1fr;
+  }
+}

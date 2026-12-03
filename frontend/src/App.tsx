@@ -4,22 +4,46 @@ import { useAsync } from './hooks/useAsync';
 import { OceanBackground } from './components/OceanBackground';
 import { Logo } from './components/Logo';
 import { ApartmentPicker } from './components/ApartmentPicker';
-import { ChartIcon, ShieldIcon, WaveIcon } from './components/Icons';
+import { ChartIcon, ShieldIcon, WaveIcon, AlertIcon } from './components/Icons';
 import { Overview } from './pages/Overview';
 import { Consumption } from './pages/Consumption';
 import { Anomalies } from './pages/Anomalies';
+import { AlertsPanel } from './pages/AlertsPanel';
+import { RespondPage } from './pages/RespondPage';
 
-type Tab = 'overview' | 'consumption' | 'anomalies';
+type Tab = 'overview' | 'consumption' | 'anomalies' | 'alerts';
 
 const TABS: { id: Tab; label: string; icon: ReactNode }[] = [
   { id: 'overview', label: 'Genel Bakış', icon: <WaveIcon /> },
   { id: 'consumption', label: 'Tüketim Analizi', icon: <ChartIcon /> },
   { id: 'anomalies', label: 'Uyarı Merkezi', icon: <ShieldIcon /> },
+  { id: 'alerts', label: 'Uyarılar', icon: <AlertIcon /> },
 ];
 
 const DEFAULT_APARTMENT = 'APT_011';
 
+function getRespondTokenFromUrl(): string | null {
+  const match = window.location.pathname.match(/^\/respond\/([^/]+)\/?$/);
+  return match ? decodeURIComponent(match[1]) : null;
+}
+
 export default function App() {
+  const [respondToken, setRespondToken] = useState<string | null>(() => getRespondTokenFromUrl());
+
+  useEffect(() => {
+    const onPopState = () => setRespondToken(getRespondTokenFromUrl());
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, []);
+
+  if (respondToken) {
+    return <RespondPage token={respondToken} />;
+  }
+
+  return <DashboardApp />;
+}
+
+function DashboardApp() {
   const [tab, setTab] = useState<Tab>('overview');
   const [apartmentId, setApartmentId] = useState(DEFAULT_APARTMENT);
 
@@ -102,6 +126,7 @@ export default function App() {
             <Consumption apartmentId={apartmentId} daily={daily.data} dailyError={daily.error} />
           )}
           {tab === 'anomalies' && <Anomalies apartmentId={apartmentId} />}
+          {tab === 'alerts' && <AlertsPanel apartmentId={apartmentId} />}
         </main>
 
         <footer className="footer">

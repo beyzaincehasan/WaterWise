@@ -161,3 +161,103 @@ class DemoSimulateResponse(BaseModel):
     results: List[AnomalyPredictionResponse]
     summary: str
 
+
+# ---------------------------------------------------------------------------
+# Uyarı (Alert), Bildirim ve Teknik Ekip (ServiceRequest) Şemaları
+# ---------------------------------------------------------------------------
+class NotificationItem(BaseModel):
+    id: int
+    alert_id: int
+    channel: str
+    recipient: str
+    message: str
+    status: str
+    sent_at: datetime
+
+
+class AlertItem(BaseModel):
+    id: int
+    apartment_id: str
+    risk_level: str
+    status: str
+    anomaly_details: Dict[str, Any] = Field(default_factory=dict)
+    response_token: str
+    created_at: datetime
+    notified_at: Optional[datetime] = None
+    reminder_sent_at: Optional[datetime] = None
+    responded_at: Optional[datetime] = None
+    notifications: List[NotificationItem] = Field(default_factory=list)
+
+
+class RespondInfoResponse(BaseModel):
+    alert_id: int
+    apartment_id: str
+    risk_level: str
+    status: str
+    already_responded: bool
+    anomaly_details: Dict[str, Any] = Field(default_factory=dict)
+    created_at: datetime
+    notified_at: Optional[datetime] = None
+    responded_at: Optional[datetime] = None
+
+
+class RespondRequest(BaseModel):
+    action: str = Field(..., pattern="^(no_issue|resolved|need_technician)$", description="Kullanıcı yanıtı")
+    note: Optional[str] = Field(None, max_length=1000, description="Kullanıcı notu (opsiyonel)")
+
+
+class ServiceRequestItem(BaseModel):
+    id: int
+    alert_id: int
+    apartment_id: str
+    reason: str
+    status: str
+    created_at: datetime
+    notes: Optional[str] = None
+
+
+class RespondResultResponse(BaseModel):
+    alert_id: int
+    status: str
+    responded_at: datetime
+    service_request: Optional[ServiceRequestItem] = None
+    message: str
+
+
+class ServiceRequestUpdate(BaseModel):
+    status: str = Field(..., pattern="^(open|assigned|done)$", description="Yeni durum: open | assigned | done")
+    notes: Optional[str] = Field(None, max_length=1000, description="Teknik ekip notu (opsiyonel)")
+
+
+class TestAlertTriggerResponse(BaseModel):
+    alert: AlertItem
+    notifications_sent: int
+    message: str
+
+
+# ---------------------------------------------------------------------------
+# Otomatik Tarayıcı (Scanner) Şemaları
+# ---------------------------------------------------------------------------
+class ScannerRunSummary(BaseModel):
+    scanned: int = 0
+    anomalies: int = 0
+    new_alerts: int = 0
+    auto_resolved: int = 0
+    errors: int = 0
+    sim_clock: Optional[str] = None
+
+
+class ScannerStatusResponse(BaseModel):
+    enabled: bool
+    running: bool
+    simulation: bool
+    sim_clock: Optional[str] = None
+    interval_seconds: int
+    last_run_at: Optional[datetime] = None
+    last_run_summary: Optional[ScannerRunSummary] = None
+
+
+class ScannerActionResponse(BaseModel):
+    status: ScannerStatusResponse
+    message: str
+
