@@ -20,6 +20,12 @@ from backend.app.models import Alert, Apartment, Notification
 
 logger = logging.getLogger("waterwise.notifications")
 
+RISK_LABELS = {
+    "low": "DÜŞÜK",
+    "medium": "ORTA - Sarı Uyarı",
+    "high": "YÜKSEK - Kırmızı Uyarı",
+}
+
 
 class EmailProvider(ABC):
     """E-posta sağlayıcı soyutlaması."""
@@ -167,10 +173,18 @@ class NotificationService:
         if consumption is not None and normal is not None and normal > 0:
             diff = round(float(consumption) - float(normal), 1)
             ratio = round(float(consumption) / float(normal), 2)
-            excess_text = (
-                f"{consumption:.1f} L tüketim (normalin {ratio}x katı, +{diff:.1f} L fazla; "
-                f"normal ortalama: {normal:.1f} L)"
-            )
+            if diff > 0:
+                excess_text = (
+                    f"{consumption:.1f} L tüketim (normalin {ratio}x katı, {diff:.1f} L fazla; "
+                    f"normal ortalama: {normal:.1f} L)"
+                )
+            else:
+                # Skor kaynaklı uyarı: miktar normal, ancak kullanım örüntüsü olağandışı
+                excess_text = (
+                    f"{consumption:.1f} L tüketim (miktar normal seviyede; normal ortalama: "
+                    f"{normal:.1f} L). Ancak kullanım zamanı/örüntüsü dairenin geçmiş "
+                    f"alışkanlıklarından farklı."
+                )
         elif consumption is not None:
             excess_text = f"{consumption:.1f} L tüketim tespit edildi"
         else:
@@ -179,8 +193,13 @@ class NotificationService:
         base_url = settings.APP_BASE_URL.rstrip("/")
         respond_url = f"{base_url}/respond/{alert.response_token}"
 
+        risk_text = RISK_LABELS.get(alert.risk_level, alert.risk_level.upper())
+        score = details.get("anomaly_score")
+        score_text = f" (anomali skoru: {float(score):.2f})" if score is not None else ""
+        reason = details.get("message")
+
         prefix = "[HATIRLATMA] " if is_reminder else ""
-        subject = f"{prefix}WaterWise Su Uyarısı - {apt_id} ({alert.risk_level.upper()} Risk)"
+        subject = f"{prefix}WaterWise Su Uyarısı - {apt_id} ({risk_text})"
 
         body = (
             f"{prefix}WaterWise Anormal Su Tüketimi Bildirimi\n"
@@ -188,7 +207,8 @@ class NotificationService:
             f"- Konum / Cihaz: {location_text}\n"
             f"- Zaman: {when}\n"
             f"- Tüketim Durumu: {excess_text}\n"
-            f"- Risk Seviyesi: {alert.risk_level.upper()}\n"
+            + (f"- Tespit Nedeni: {reason}\n" if reason else "")
+            + f"- Risk Seviyesi: {risk_text}{score_text}\n"
             f"- Yanıt Bağlantısı: {respond_url}\n"
             f"Lütfen kontrol edip yukarıdaki bağlantıdan durumunuzu bildirin."
         )
