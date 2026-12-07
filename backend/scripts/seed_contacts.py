@@ -1,7 +1,7 @@
 """WaterWise Backend - Daire İletişim Bilgisi Güncelleme Betiği (seed_contacts.py).
 
 Tüm daireler için 'apartments' tablosundaki email ve phone alanlarını günceller:
-- email: kaymakgaye47+<apartment_id küçük harf>@gmail.com
+- email: kaymakgaye47@gmail.com (tüm daireler için)
 - phone: +905301800473
 Zaten gerçek bir e-posta adresi dolu olan dairelerin (.local olmayan) e-postasını ezmez.
 
@@ -24,8 +24,7 @@ for p in [str(PROJECT_ROOT), str(BACKEND_DIR)]:
 from backend.app.database import SessionLocal, init_db
 from backend.app.models import Apartment
 
-EMAIL_LOCAL_PART = "kaymakgaye47"
-EMAIL_DOMAIN = "gmail.com"
+CONTACT_EMAIL = "kaymakgaye47@gmail.com"
 CONTACT_PHONE = "+905301800473"
 
 
@@ -42,9 +41,10 @@ def seed_contacts() -> None:
                 not apt.email
                 or not apt.email.strip()
                 or apt.email.strip().lower().endswith(".local")
+                or apt.email.strip().lower().startswith("kaymakgaye47+")
             )
             if is_empty_or_local:
-                apt.email = f"{EMAIL_LOCAL_PART}+{apt.id.lower()}@{EMAIL_DOMAIN}"
+                apt.email = CONTACT_EMAIL
                 changed = True
 
             if not apt.phone or not apt.phone.strip():

@@ -18,7 +18,8 @@ import type {
 } from './types';
 
 const BASE_URL: string =
-  (import.meta.env.VITE_API_URL as string | undefined) ?? 'http://localhost:8000';
+  // Varsayılan: aynı adres; Vite proxy /api isteklerini backend'e aktarır (localhost, LAN veya tünel)
+  (import.meta.env.VITE_API_URL as string | undefined) ?? '';
 
 type QueryValue = string | number | boolean | null | undefined;
 

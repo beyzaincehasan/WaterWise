@@ -27,3 +27,6 @@ WaterWise_AI_Teslim.zip
 .idea/
 .DS_Store
 Thumbs.db
+
+# start.ps1 çalışma logları
+.run-logs/

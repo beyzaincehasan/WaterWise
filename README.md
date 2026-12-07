@@ -112,6 +112,41 @@ python examples/backend_usage_example.py
 
 **Veri notu:** Ham ve işlenmiş tüketim verileri GitHub deposunda bulunmamaktadır. Örnek tahmin uygulamasını gerçek veriyle çalıştırmak için gerekli veri dosyaları ayrıca temin edilmelidir.
 
+## Uygulamayı Çalıştırma (`start.ps1`)
+
+> ⚠️ **Uygulama her seferinde `start.ps1` betiğiyle başlatılmalıdır.** Cloudflare Tunnel her açılışta yeni bir adres (`https://xxxx.trycloudflare.com`) alır. Betik bu adresi `backend/.env` içine yazar; böylece uyarı maillerindeki yanıt linkleri telefondan ve farklı ağlardan da açılır. Backend/frontend elle başlatılırsa maildeki linkler eski adrese gider ve çalışmaz.
+
+### İlk kurulum (bir kez)
+
+```powershell
+# 1. Backend bağımlılıkları (yukarıdaki venv içinde)
+.\venv\Scripts\python.exe -m pip install -r backend\requirements.txt
+
+# 2. Frontend bağımlılıkları (Node.js gerekir)
+cd frontend; npm install; cd ..
+
+# 3. Cloudflare Tunnel
+winget install Cloudflare.cloudflared
+
+# 4. Ayar dosyası: kopyalayıp SMTP (Gmail uygulama şifresi) bilgilerini doldurun
+copy backend\.env.example backend\.env
+
+# 5. Veritabanı: veriyi yükleyin ve daire e-posta adreslerini tanımlayın
+.\venv\Scripts\python.exe backend\scripts\load_data.py --csv data\HSB_Living_Lab_Water_Consumption_Anonymized.csv
+.\venv\Scripts\python.exe backend\scripts\seed_contacts.py
+```
+
+### Her çalıştırmada
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\start.ps1
+```
+
+Betik sırasıyla tüneli açar, yeni adresi `backend/.env` dosyasına (`APP_BASE_URL`, `CORS_ORIGINS`) yazar, backend'i (8000) ve frontend'i (5173) başlatır ve uygulamanın public adresini ekrana yazar. **Ctrl+C** ile üçü birlikte kapanır. Loglar `.run-logs/` klasöründedir.
+
+- Sadece bu bilgisayarda, tünelsiz çalıştırmak için: `.\start.ps1 -Local`
+- Tünel adresi kullanılırken bilgisayar açık kalmalıdır; adresi bilen herkes paneli açabilir.
+
 ## Backend Entegrasyonu
 
 Eğitilmiş modelin FastAPI backend'e bağlanması için `docs/backend_integration.md` belgesi hazırlanmıştır.

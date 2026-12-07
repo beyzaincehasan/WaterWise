@@ -53,7 +53,7 @@ WATER_TYPE_MAP = {
 }
 
 
-def load_from_parquet(path: Path, db: Session, batch_size: int = 15000) -> None:
+def load_from_parquet(path: Path, db: Session, batch_size: int = 15000, replace: bool = True) -> None:
     """İşlenmiş parquet dosyasından hızlı veri aktarımı."""
     print(f"[*] Parquet dosyası okunuyor: {path}")
     df = pd.read_parquet(path)
