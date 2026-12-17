@@ -23,6 +23,7 @@ from backend.app.schemas import (
 )
 from backend.app.services.alert_service import (
     CLOSED_ALERT_STATUSES,
+    TEST_TRIGGER_PREFIX,
     create_or_merge_alert,
     get_alert_by_token,
     respond_to_alert,
@@ -150,7 +151,7 @@ def trigger_test_alert(
         "normal_consumption_liters": 20.0,
         "anomaly_score": score_map[risk_level],
         "status": "Anormal" if risk_level == "high" else "Şüpheli",
-        "message": f"[TEST TRIGGER] {apartment_id} için manuel {risk_level} riskli test uyarısı.",
+        "message": f"{TEST_TRIGGER_PREFIX} {apartment_id} için manuel {risk_level} riskli test uyarısı.",
     }
 
     alert = create_or_merge_alert(

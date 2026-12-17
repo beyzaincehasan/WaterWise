@@ -199,7 +199,9 @@ class NotificationService:
         reason = details.get("message")
 
         prefix = "[HATIRLATMA] " if is_reminder else ""
-        subject = f"{prefix}WaterWise Su Uyarısı - {apt_id} ({risk_text})"
+        # Uyarı numarası konuyu benzersiz yapar; aksi halde Gmail aynı dairenin eski
+        # (artık geçersiz bağlantılı) mailleriyle tek konuşmada birleştirir.
+        subject = f"{prefix}WaterWise Su Uyarısı #{alert.id} - {apt_id} ({risk_text})"
 
         body = (
             f"{prefix}WaterWise Anormal Su Tüketimi Bildirimi\n"

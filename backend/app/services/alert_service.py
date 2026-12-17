@@ -306,21 +306,38 @@ def process_alert_timeouts(
     return {"reminded": reminded_count, "escalated": escalated_count}
 
 
+TEST_TRIGGER_PREFIX = "[TEST TRIGGER]"
+
+
+def _is_test_alert(alert: Alert) -> bool:
+    try:
+        details = json.loads(alert.anomaly_details) if alert.anomaly_details else {}
+    except (TypeError, json.JSONDecodeError):
+        return False
+    return str(details.get("message") or "").startswith(TEST_TRIGGER_PREFIX)
+
+
 def resolve_open_alerts_for_apartment(
     db: Session,
     apartment_id: str,
     now: Optional[datetime] = None,
 ) -> int:
-    """Daire normale döndüğünde bekleyen açık uyarıları sessizce kapatır (mail atmaz)."""
+    """Daire normale döndüğünde bekleyen açık uyarıları sessizce kapatır (mail atmaz).
+
+    Elle tetiklenen test uyarıları kapatılmaz; aksi halde tarayıcı bir sonraki turda
+    kapatır ve maildeki yanıt bağlantısı kullanılamaz hale gelir.
+    """
     now = now or datetime.utcnow()
-    active_alerts = (
-        db.query(Alert)
+    active_alerts = [
+        alert
+        for alert in db.query(Alert)
         .filter(
             Alert.apartment_id == apartment_id,
             Alert.status.in_(ACTIVE_ALERT_STATUSES),
         )
         .all()
-    )
+        if not _is_test_alert(alert)
+    ]
     if not active_alerts:
         return 0
 

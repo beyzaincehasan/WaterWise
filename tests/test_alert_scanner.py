@@ -152,6 +152,27 @@ def test_scanner_auto_resolves_to_normal_and_blocks_escalation(db_session, monke
     assert db_session.query(ServiceRequest).count() == 0
 
 
+def test_scanner_does_not_auto_resolve_test_trigger_alert(db_session, monkeypatch):
+    monkeypatch.setattr(settings, "SMTP_HOST", "")
+    monkeypatch.setattr(settings, "DEMO_SIMULATION", False)
+
+    test_result = _make_prediction("APT_002", "Anormal", 0.78, 95.0).model_dump()
+    test_result["message"] = "[TEST TRIGGER] APT_002 için manuel high riskli test uyarısı."
+    test_alert = create_or_merge_alert(db_session, test_result)
+
+    def fake_detect(db, req):
+        return _make_prediction(req.apartment_id, "Normal", 0.40, 10.0)
+
+    monkeypatch.setattr(scanner_module, "run_anomaly_detection", fake_detect)
+
+    summary = AlertScanner().run_once(db=db_session)
+    assert summary["auto_resolved"] == 0
+
+    db_session.refresh(test_alert)
+    assert test_alert.status == "notified"
+    assert test_alert.responded_at is None
+
+
 def test_scanner_continues_on_single_apartment_error(db_session, monkeypatch):
     monkeypatch.setattr(settings, "SMTP_HOST", "")
     monkeypatch.setattr(settings, "DEMO_SIMULATION", False)

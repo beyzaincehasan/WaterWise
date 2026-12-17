@@ -67,8 +67,10 @@ try {
         $PublicUrl = $null
         for ($i = 0; $i -lt 60 -and -not $PublicUrl; $i++) {
             Start-Sleep -Seconds 1
+            if ($procs[0].HasExited) { throw "Tünel açılamadı (internet bağlantısını kontrol edip tekrar deneyin). Ayrıntı: $tunnelLog" }
             if (Test-Path $tunnelLog) {
-                $m = Select-String -Path $tunnelLog -Pattern 'https://[a-z0-9-]+\.trycloudflare\.com' | Select-Object -First 1
+                # api.trycloudflare.com hata mesajlarında geçer, tünel adresi değildir
+                $m = Select-String -Path $tunnelLog -Pattern 'https://(?!api\.)[a-z0-9-]+\.trycloudflare\.com' | Select-Object -First 1
                 if ($m) { $PublicUrl = $m.Matches[0].Value }
             }
         }
