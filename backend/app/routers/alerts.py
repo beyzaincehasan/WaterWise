@@ -10,7 +10,7 @@ from sqlalchemy.orm import Session
 
 from backend.app.config import settings
 from backend.app.database import get_db
-from backend.app.models import Alert, Apartment, Notification, ServiceRequest
+from backend.app.models import Alert, Apartment, Notification, ServiceRequest, User
 from backend.app.schemas import (
     AlertItem,
     NotificationItem,
@@ -21,9 +21,15 @@ from backend.app.schemas import (
     ServiceRequestUpdate,
     TestAlertTriggerResponse,
 )
+from backend.app.services.auth_service import (
+    check_apartment_access,
+    get_current_user,
+    require_admin,
+    scoped_apartment_filter,
+)
 from backend.app.services.alert_service import (
-    CLOSED_ALERT_STATUSES,
     TEST_TRIGGER_PREFIX,
+    USER_RESPONDED_STATUSES,
     create_or_merge_alert,
     get_alert_by_token,
     respond_to_alert,
@@ -100,8 +106,10 @@ def list_alerts(
     risk_level: Optional[str] = Query(None, description="Risk seviyesi (low, medium, high)"),
     limit: int = Query(50, ge=1, le=500),
     offset: int = Query(0, ge=0),
+    user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> List[AlertItem]:
+    apartment_id = scoped_apartment_filter(user, apartment_id)
     query = db.query(Alert)
     if apartment_id:
         query = query.filter(Alert.apartment_id == apartment_id)
@@ -124,6 +132,7 @@ def list_alerts(
 def trigger_test_alert(
     apartment_id: str = Query(..., description="Daire kimliği (ör. APT_011)"),
     risk_level: str = Query("high", pattern="^(low|medium|high)$", description="Simüle edilecek risk seviyesi"),
+    _: User = Depends(require_admin),
     db: Session = Depends(get_db),
 ) -> TestAlertTriggerResponse:
     if not settings.DEBUG:
@@ -175,6 +184,7 @@ def trigger_test_alert(
 )
 def get_alert_detail(
     alert_id: int = Path(..., ge=1),
+    user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> AlertItem:
     alert = db.query(Alert).filter(Alert.id == alert_id).first()
@@ -183,6 +193,7 @@ def get_alert_detail(
             status_code=status.HTTP_404_NOT_FOUND,
             detail=f"Uyarı #{alert_id} bulunamadı.",
         )
+    check_apartment_access(user, alert.apartment_id)
     return _to_alert_item(db, alert)
 
 
@@ -196,7 +207,9 @@ def get_respond_info(
     db: Session = Depends(get_db),
 ) -> RespondInfoResponse:
     alert = get_alert_by_token(db, token)
-    already = alert.responded_at is not None or alert.status in CLOSED_ALERT_STATUSES
+    already = alert.status in USER_RESPONDED_STATUSES or (
+        alert.responded_at is not None and alert.status != "resolved_auto_normal"
+    )
     return RespondInfoResponse(
         alert_id=alert.id,
         apartment_id=alert.apartment_id,
@@ -243,8 +256,10 @@ def submit_respond(
 def list_service_requests(
     apartment_id: Optional[str] = Query(None),
     req_status: Optional[str] = Query(None, alias="status", pattern="^(open|assigned|done)$"),
+    user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> List[ServiceRequestItem]:
+    apartment_id = scoped_apartment_filter(user, apartment_id)
     query = db.query(ServiceRequest)
     if apartment_id:
         query = query.filter(ServiceRequest.apartment_id == apartment_id)
@@ -262,6 +277,7 @@ def list_service_requests(
 def update_service_request(
     payload: ServiceRequestUpdate,
     request_id: int = Path(..., ge=1),
+    _: User = Depends(require_admin),
     db: Session = Depends(get_db),
 ) -> ServiceRequestItem:
     sr = db.query(ServiceRequest).filter(ServiceRequest.id == request_id).first()

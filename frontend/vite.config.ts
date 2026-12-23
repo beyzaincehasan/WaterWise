@@ -9,8 +9,8 @@ export default defineConfig({
     allowedHosts: ['.trycloudflare.com'],
     // API isteklerini backend'e aktar; böylece tek adres (tek tünel) yeterli olur
     proxy: {
-      '/api': 'http://127.0.0.1:8000',
-      '/health': 'http://127.0.0.1:8000',
+      '/api': 'http://127.0.0.1:8001',
+      '/health': 'http://127.0.0.1:8001',
     },
   },
 })

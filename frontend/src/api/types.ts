@@ -317,6 +317,7 @@ export type AlertStatus =
   | "reminded"
   | "resolved_false_alarm"
   | "resolved_by_user"
+  | "resolved_auto_normal"
   | "escalated";
 
 export type RespondAction = "no_issue" | "resolved" | "need_technician";
@@ -387,3 +388,26 @@ export interface ServiceRequestUpdate {
   notes?: string;
 }
 
+
+// ---------------------------------------------------------------------------
+// Giriş / Hesaplar
+// ---------------------------------------------------------------------------
+export type UserRole = 'admin' | 'resident';
+
+export interface UserInfo {
+  username: string;
+  role: UserRole;
+  apartment_id: string | null;
+}
+
+export interface LoginResponse {
+  access_token: string;
+  token_type: string;
+  expires_in: number;
+  user: UserInfo;
+}
+
+export interface UserListItem extends UserInfo {
+  created_at: string;
+  last_login_at: string | null;
+}

@@ -11,21 +11,23 @@ interface Props {
   apartmentId: string;
   /** Dışarıdan artırıldığında liste yenilenir (ör. simülasyondan sonra) */
   refreshKey: number;
+  /** Yalnızca yönetici diğer dairelere de bakabilir; sakin için anahtar gizlenir */
+  canSeeAll?: boolean;
 }
 
 /** Kayıtlı anomali olaylarının kayarak gelen kart akışı. */
-export function AnomalyFeed({ apartmentId, refreshKey }: Props) {
+export function AnomalyFeed({ apartmentId, refreshKey, canSeeAll = false }: Props) {
   const [filter, setFilter] = useState<Filter>('all');
   const [onlyThis, setOnlyThis] = useState(true);
 
   const { data, loading, error, reload } = useAsync(
     () =>
       api.anomalies({
-        apartmentId: onlyThis ? apartmentId : undefined,
+        apartmentId: onlyThis || !canSeeAll ? apartmentId : undefined,
         status: filter === 'all' ? undefined : filter,
         limit: 60,
       }),
-    [apartmentId, filter, onlyThis, refreshKey],
+    [apartmentId, filter, onlyThis, canSeeAll, refreshKey],
   );
 
   return (
@@ -51,11 +53,13 @@ export function AnomalyFeed({ apartmentId, refreshKey }: Props) {
             {f === 'all' ? 'Tümü' : f}
           </button>
         ))}
-        <label className="toggle">
-          <input type="checkbox" checked={onlyThis} onChange={(e) => setOnlyThis(e.target.checked)} />
-          <span className="toggle__track" />
-          Sadece {apartmentId.replace('APT_', 'Daire ')}
-        </label>
+        {canSeeAll && (
+          <label className="toggle">
+            <input type="checkbox" checked={onlyThis} onChange={(e) => setOnlyThis(e.target.checked)} />
+            <span className="toggle__track" />
+            Sadece {apartmentId.replace('APT_', 'Daire ')}
+          </label>
+        )}
       </div>
 
       {error && <div className="error">{error}</div>}

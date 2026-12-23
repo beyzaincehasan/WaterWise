@@ -261,3 +261,34 @@ class ScannerActionResponse(BaseModel):
     status: ScannerStatusResponse
     message: str
 
+
+
+# ---------------------------------------------------------------------------
+# Kimlik Doğrulama (Giriş)
+# ---------------------------------------------------------------------------
+class LoginRequest(BaseModel):
+    username: str = Field(..., min_length=1, max_length=50, description="Daire adı (ör. APT_011) veya yönetici adı")
+    password: str = Field(..., min_length=1, max_length=128)
+
+
+class UserInfo(BaseModel):
+    username: str
+    role: str = Field(..., description="'admin' veya 'resident'")
+    apartment_id: Optional[str] = None
+
+
+class LoginResponse(BaseModel):
+    access_token: str
+    token_type: str = "bearer"
+    expires_in: int = Field(..., description="Token geçerlilik süresi (saniye)")
+    user: UserInfo
+
+
+class UserListItem(UserInfo):
+    created_at: datetime
+    last_login_at: Optional[datetime] = None
+
+
+class PasswordChangeRequest(BaseModel):
+    current_password: str = Field(..., min_length=1, max_length=128)
+    new_password: str = Field(..., min_length=6, max_length=128)

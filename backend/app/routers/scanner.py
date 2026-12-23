@@ -12,8 +12,9 @@ from backend.app.schemas import (
     ScannerStatusResponse,
 )
 from backend.app.services.alert_scanner import alert_scanner
+from backend.app.services.auth_service import require_admin
 
-router = APIRouter(prefix="/scanner", tags=["Tarayıcı"])
+router = APIRouter(prefix="/scanner", tags=["Tarayıcı"], dependencies=[Depends(require_admin)])
 
 
 @router.get(

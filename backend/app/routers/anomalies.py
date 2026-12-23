@@ -8,7 +8,7 @@ from fastapi import APIRouter, Depends, Query, status
 from sqlalchemy.orm import Session
 
 from backend.app.database import get_db
-from backend.app.models import AnomalyLog
+from backend.app.models import AnomalyLog, User
 from backend.app.schemas import (
     AnomalyDetectRequest,
     AnomalyLogItem,
@@ -17,6 +17,12 @@ from backend.app.schemas import (
     DemoSimulateResponse,
 )
 from backend.app.services.ai_service import run_anomaly_detection
+from backend.app.services.auth_service import (
+    check_apartment_access,
+    get_current_user,
+    require_admin,
+    scoped_apartment_filter,
+)
 from backend.app.services.demo_service import simulate_leak_scenario
 
 router = APIRouter(prefix="/anomalies", tags=["Anomali Tespiti"])
@@ -32,8 +38,10 @@ router = APIRouter(prefix="/anomalies", tags=["Anomali Tespiti"])
 )
 def detect_anomaly(
     request: AnomalyDetectRequest,
+    user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> AnomalyPredictionResponse:
+    check_apartment_access(user, request.apartment_id)
     return run_anomaly_detection(db, request)
 
 
@@ -50,8 +58,10 @@ def list_anomaly_logs(
     end_date: Optional[str] = Query(None, description="Bitiş tarihi (YYYY-MM-DD)"),
     limit: int = Query(50, ge=1, le=500, description="Sayfa başına kayıt sayısı"),
     offset: int = Query(0, ge=0, description="Kayıt başlangıç ofseti"),
+    user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> List[AnomalyLogItem]:
+    apartment_id = scoped_apartment_filter(user, apartment_id)
     query = db.query(AnomalyLog)
 
     if apartment_id:
@@ -96,6 +106,7 @@ def list_anomaly_logs(
 )
 def simulate_demo(
     request: DemoSimulateRequest,
+    _: User = Depends(require_admin),
     db: Session = Depends(get_db),
 ) -> DemoSimulateResponse:
     return simulate_leak_scenario(db, request)

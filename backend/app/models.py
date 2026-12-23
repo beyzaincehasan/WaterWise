@@ -4,6 +4,7 @@ Tablolar:
 - ConsumptionRecord: 10 dakikalık ham su tüketim kayıtları.
 - AnomalyLog: Tespit edilen anomaliler ve uyarı kayıtları.
 - Apartment: Daire listesi ve temel bilgileri.
+- User: Giriş hesapları (daire sakinleri ve yönetici).
 """
 from __future__ import annotations
 
@@ -152,3 +153,20 @@ class ServiceRequest(Base):
     created_at = Column(DateTime, default=datetime.utcnow, nullable=False)
     notes = Column(Text, nullable=True)
 
+
+
+class User(Base):
+    """Giriş hesabı. Şifre düz metin olarak değil, PBKDF2-SHA256 özetiyle saklanır.
+
+    - role='admin'    : Tüm daireleri ve yönetim araçlarını görür.
+    - role='resident' : Yalnızca kendi dairesini (apartment_id) görür; kullanıcı adı daire adıdır.
+    """
+    __tablename__ = "users"
+
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    username = Column(String(50), nullable=False, unique=True, index=True)
+    password_hash = Column(String(255), nullable=False)
+    role = Column(String(20), nullable=False, default="resident")  # 'admin' veya 'resident'
+    apartment_id = Column(String(20), nullable=True, index=True)  # Sakinler için APT_xxx
+    created_at = Column(DateTime, default=datetime.utcnow, nullable=False)
+    last_login_at = Column(DateTime, nullable=True)

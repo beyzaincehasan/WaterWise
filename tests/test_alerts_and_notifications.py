@@ -10,7 +10,7 @@ from sqlalchemy.orm import sessionmaker
 
 from backend.app.config import settings
 from backend.app.database import Base
-from backend.app.models import Alert, Apartment, Notification, ServiceRequest
+from backend.app.models import Alert, Apartment, Notification, ServiceRequest, User
 from backend.app.routers.alerts import (
     get_alert_detail,
     get_respond_info,
@@ -32,6 +32,9 @@ from backend.app.services.notification_service import (
     NotificationService,
     SmtpEmailProvider,
 )
+
+
+ADMIN = User(id=1, username="admin", password_hash="", role="admin")
 
 
 @pytest.fixture
@@ -237,27 +240,28 @@ def test_alert_and_service_request_endpoints(db_session, monkeypatch):
     # DEBUG=False iken test-trigger 403 dönmeli
     monkeypatch.setattr(settings, "DEBUG", False)
     with pytest.raises(HTTPException) as exc_403:
-        trigger_test_alert(apartment_id="APT_011", risk_level="high", db=db_session)
+        trigger_test_alert(apartment_id="APT_011", risk_level="high", _=ADMIN, db=db_session)
     assert exc_403.value.status_code == 403
 
     # DEBUG=True iken test-trigger alert ve bildirim oluşturmalı
     monkeypatch.setattr(settings, "DEBUG", True)
-    triggered = trigger_test_alert(apartment_id="APT_011", risk_level="high", db=db_session)
+    triggered = trigger_test_alert(apartment_id="APT_011", risk_level="high", _=ADMIN, db=db_session)
     assert triggered.notifications_sent == 2
 
-    alerts = list_alerts(apartment_id="APT_011", alert_status=None, risk_level="high", limit=50, offset=0, db=db_session)
+    alerts = list_alerts(apartment_id="APT_011", alert_status=None, risk_level="high", limit=50, offset=0, user=ADMIN, db=db_session)
     assert len(alerts) == 1
-    detail = get_alert_detail(alert_id=alerts[0].id, db=db_session)
+    detail = get_alert_detail(alert_id=alerts[0].id, user=ADMIN, db=db_session)
     assert detail.apartment_id == "APT_011"
 
     # Escalate et ve service-request güncelle
     submit_respond(RespondRequest(action="need_technician"), token=detail.response_token, db=db_session)
-    reqs = list_service_requests(apartment_id="APT_011", req_status="open", db=db_session)
+    reqs = list_service_requests(apartment_id="APT_011", req_status="open", user=ADMIN, db=db_session)
     assert len(reqs) == 1
 
     updated = update_service_request(
         payload=ServiceRequestUpdate(status="assigned", notes="Ekip yönlendirildi"),
         request_id=reqs[0].id,
+        _=ADMIN,
         db=db_session,
     )
     assert updated.status == "assigned"

@@ -17,6 +17,7 @@ const ALERT_STATUS_LABELS: Record<AlertStatus, string> = {
   reminded: 'Hatırlatıldı',
   resolved_false_alarm: 'Sorun Yok',
   resolved_by_user: 'Kullanıcı Çözdü',
+  resolved_auto_normal: 'Normale Döndü',
   escalated: 'Eskale Edildi',
 };
 
@@ -36,7 +37,7 @@ function formatDateTime(iso: string | null | undefined): string {
   return iso.replace('T', ' ').slice(0, 16);
 }
 
-export function AlertsPanel({ apartmentId }: { apartmentId: string }) {
+export function AlertsPanel({ apartmentId, isAdmin }: { apartmentId: string; isAdmin: boolean }) {
   const [riskFilter, setRiskFilter] = useState<string>('all');
   const [statusFilter, setStatusFilter] = useState<string>('all');
   const [onlyThisApt, setOnlyThisApt] = useState<boolean>(false);
@@ -47,20 +48,20 @@ export function AlertsPanel({ apartmentId }: { apartmentId: string }) {
   const alertsReq = useAsync(
     () =>
       api.alerts({
-        apartmentId: onlyThisApt ? apartmentId : undefined,
+        apartmentId: onlyThisApt || !isAdmin ? apartmentId : undefined,
         riskLevel: riskFilter === 'all' ? undefined : riskFilter,
         status: statusFilter === 'all' ? undefined : statusFilter,
       }),
-    [apartmentId, onlyThisApt, riskFilter, statusFilter],
+    [apartmentId, onlyThisApt, isAdmin, riskFilter, statusFilter],
   );
 
   const srReq = useAsync(
     () =>
       api.serviceRequests({
-        apartmentId: onlyThisApt ? apartmentId : undefined,
+        apartmentId: onlyThisApt || !isAdmin ? apartmentId : undefined,
         status: srStatusFilter === 'all' ? undefined : srStatusFilter,
       }),
-    [apartmentId, onlyThisApt, srStatusFilter],
+    [apartmentId, onlyThisApt, isAdmin, srStatusFilter],
   );
 
   const handleSrStatusChange = async (id: number, nextStatus: ServiceRequestStatus) => {
@@ -122,15 +123,17 @@ export function AlertsPanel({ apartmentId }: { apartmentId: string }) {
               ))}
             </select>
 
-            <label className="toggle">
-              <input
-                type="checkbox"
-                checked={onlyThisApt}
-                onChange={(e) => setOnlyThisApt(e.target.checked)}
-              />
-              <span className="toggle__track" />
-              Sadece {apartmentId.replace('APT_', 'Daire ')}
-            </label>
+            {isAdmin && (
+              <label className="toggle">
+                <input
+                  type="checkbox"
+                  checked={onlyThisApt}
+                  onChange={(e) => setOnlyThisApt(e.target.checked)}
+                />
+                <span className="toggle__track" />
+                Sadece {apartmentId.replace('APT_', 'Daire ')}
+              </label>
+            )}
           </div>
 
           {alertsReq.error && <div className="error">{alertsReq.error}</div>}
@@ -256,6 +259,14 @@ export function AlertsPanel({ apartmentId }: { apartmentId: string }) {
 
                 {sr.notes && <p className="sr-notes">{sr.notes}</p>}
 
+                {!isAdmin && (
+                  <div className="sr-actions">
+                    <span className="muted">Durum:</span>
+                    <span className="chip">{SR_STATUS_LABELS[sr.status] ?? sr.status}</span>
+                  </div>
+                )}
+
+                {isAdmin && (
                 <div className="sr-actions">
                   <span className="muted">Durum:</span>
                   {(['open', 'assigned', 'done'] as ServiceRequestStatus[]).map((st) => (
@@ -270,6 +281,7 @@ export function AlertsPanel({ apartmentId }: { apartmentId: string }) {
                     </button>
                   ))}
                 </div>
+                )}
               </li>
             ))}
           </ul>

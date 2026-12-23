@@ -319,6 +319,7 @@ code {
   align-items: center;
   gap: 8px;
   padding: 9px 16px;
+  white-space: nowrap;
   border: 0;
   border-radius: 999px;
   background: transparent;
@@ -2322,5 +2323,294 @@ input[type='range']::-moz-range-thumb {
 @media (max-width: 560px) {
   .respond-summary {
     grid-template-columns: 1fr;
+  }
+}
+
+/* -------------------------------------------------------------------------
+   Anasayfa, Giriş ve Hesap Ekranları
+   ------------------------------------------------------------------------- */
+
+.home-shell {
+  position: relative;
+  z-index: 1;
+  max-width: 880px;
+  min-height: 100vh;
+  margin: 0 auto;
+  padding: 72px 20px 48px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 32px;
+}
+
+.home-shell .footer {
+  margin-top: auto;
+  justify-content: center;
+}
+
+.home-hero {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 8px;
+  animation: drop-in 0.7s var(--ease-out) both;
+}
+
+.home-hero__title {
+  margin: 8px 0 0;
+  font-size: clamp(2.4rem, 6vw, 3.6rem);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  background: linear-gradient(90deg, #e0f2fe, var(--aqua), var(--teal));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.home-hero__tag {
+  margin: 0;
+  max-width: 520px;
+  color: var(--muted);
+  font-size: 1.05rem;
+}
+
+.home-features {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.home-features li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px;
+  border-radius: 999px;
+  background: var(--glass);
+  border: 1px solid var(--glass-border);
+  font-size: 0.88rem;
+  color: var(--aqua-soft);
+}
+
+.home-features svg {
+  width: 18px;
+  height: 18px;
+}
+
+.home-roles {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+  width: 100%;
+}
+
+.home-role {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  text-align: left;
+  font: inherit;
+  color: var(--text);
+  cursor: pointer;
+  transition: transform 0.3s var(--ease-out), border-color 0.3s, box-shadow 0.3s;
+}
+
+.home-role:hover {
+  transform: translateY(-4px);
+  border-color: var(--glass-border-strong);
+  box-shadow: 0 24px 50px -24px rgba(56, 189, 248, 0.6);
+}
+
+.home-role strong {
+  font-size: 1.2rem;
+}
+
+.home-role__icon {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  flex: none;
+  border-radius: 14px;
+  color: #03243a;
+  background: linear-gradient(135deg, var(--aqua-soft), var(--teal));
+}
+
+.home-role__cta {
+  margin-top: auto;
+  padding-top: 6px;
+  color: var(--aqua);
+  font-weight: 700;
+  font-size: 0.9rem;
+}
+
+.login-card {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  width: 100%;
+  max-width: 440px;
+}
+
+.login-card__head {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.login-card__head h2 {
+  margin: 0;
+  font-size: 1.3rem;
+}
+
+.login-card__head p {
+  margin: 2px 0 0;
+  font-size: 0.88rem;
+}
+
+.login-back {
+  align-self: flex-start;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  font-size: 0.88rem;
+  cursor: pointer;
+}
+
+.login-back:hover {
+  color: var(--text);
+}
+
+.login-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--aqua-soft);
+}
+
+.login-field input {
+  padding: 12px 14px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--glass-border);
+  background: rgba(2, 12, 27, 0.55);
+  color: var(--text);
+  font: inherit;
+  font-size: 1rem;
+  font-weight: 400;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.login-field input::placeholder {
+  color: rgba(141, 179, 204, 0.55);
+}
+
+.login-field input:focus {
+  outline: none;
+  border-color: var(--aqua);
+  box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.2);
+}
+
+.login-submit {
+  width: 100%;
+}
+
+.login-help {
+  margin: 0;
+  text-align: center;
+  font-size: 0.82rem;
+}
+
+.user-menu {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.user-menu__name {
+  font-weight: 700;
+  font-size: 0.88rem;
+  white-space: nowrap;
+}
+
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: rgba(2, 12, 27, 0.65);
+  backdrop-filter: blur(4px);
+}
+
+.modal {
+  background: var(--glass-strong);
+}
+
+.modal .card__head h3 {
+  margin: 0;
+}
+
+.accounts-table-wrap {
+  overflow-x: auto;
+}
+
+.accounts-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9rem;
+}
+
+.accounts-table th,
+.accounts-table td {
+  padding: 10px 12px;
+  text-align: left;
+  border-bottom: 1px solid var(--glass-border);
+}
+
+.accounts-table th {
+  color: var(--muted);
+  font-weight: 600;
+  font-size: 0.8rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+@media (max-width: 680px) {
+  .home-shell {
+    padding-top: 40px;
+  }
+
+  .home-roles {
+    grid-template-columns: 1fr;
+  }
+
+  .user-menu__name {
+    display: none;
+  }
+}
+
+/* Yönetici paneli 5 sekme içerir; dar ekranlarda üst çubuğu sıkılaştır */
+@media (max-width: 1320px) {
+  .topbar {
+    gap: 14px;
+  }
+
+  .brand__tag {
+    display: none;
+  }
+
+  .tabs__item {
+    padding: 9px 12px;
   }
 }

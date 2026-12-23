@@ -1,23 +1,28 @@
-import { useEffect, useState, type ReactNode } from 'react';
-import { api } from './api/client';
+import { useCallback, useEffect, useState, type ReactNode } from 'react';
+import { api, authStore, setUnauthorizedHandler } from './api/client';
+import type { UserInfo } from './api/types';
 import { useAsync } from './hooks/useAsync';
 import { OceanBackground } from './components/OceanBackground';
 import { Logo } from './components/Logo';
 import { ApartmentPicker } from './components/ApartmentPicker';
-import { ChartIcon, ShieldIcon, WaveIcon, AlertIcon } from './components/Icons';
+import { ChartIcon, ShieldIcon, WaveIcon, AlertIcon, UsersIcon, LogoutIcon, KeyIcon } from './components/Icons';
+import { ChangePasswordDialog } from './components/ChangePasswordDialog';
 import { Overview } from './pages/Overview';
 import { Consumption } from './pages/Consumption';
 import { Anomalies } from './pages/Anomalies';
 import { AlertsPanel } from './pages/AlertsPanel';
 import { RespondPage } from './pages/RespondPage';
+import { HomePage } from './pages/HomePage';
+import { AccountsPage } from './pages/AccountsPage';
 
-type Tab = 'overview' | 'consumption' | 'anomalies' | 'alerts';
+type Tab = 'overview' | 'consumption' | 'anomalies' | 'alerts' | 'accounts';
 
-const TABS: { id: Tab; label: string; icon: ReactNode }[] = [
+const TABS: { id: Tab; label: string; icon: ReactNode; adminOnly?: boolean }[] = [
   { id: 'overview', label: 'Genel Bakış', icon: <WaveIcon /> },
   { id: 'consumption', label: 'Tüketim Analizi', icon: <ChartIcon /> },
   { id: 'anomalies', label: 'Uyarı Merkezi', icon: <ShieldIcon /> },
   { id: 'alerts', label: 'Uyarılar', icon: <AlertIcon /> },
+  { id: 'accounts', label: 'Hesaplar', icon: <UsersIcon />, adminOnly: true },
 ];
 
 const DEFAULT_APARTMENT = 'APT_011';
@@ -40,12 +45,49 @@ export default function App() {
     return <RespondPage token={respondToken} />;
   }
 
-  return <DashboardApp />;
+  return <AuthGate />;
 }
 
-function DashboardApp() {
+/** Oturum varsa paneli, yoksa anasayfa + giriş ekranını gösterir. */
+function AuthGate() {
+  const [user, setUser] = useState<UserInfo | null>(null);
+  const [checking, setChecking] = useState<boolean>(() => Boolean(authStore.get()));
+
+  const logout = useCallback(() => {
+    authStore.clear();
+    setUser(null);
+  }, []);
+
+  useEffect(() => {
+    setUnauthorizedHandler(() => setUser(null));
+    return () => setUnauthorizedHandler(null);
+  }, []);
+
+  // Sayfa yenilendiğinde kayıtlı oturumu doğrula
+  useEffect(() => {
+    if (!authStore.get()) return;
+    api
+      .me()
+      .then(setUser)
+      .catch(() => authStore.clear())
+      .finally(() => setChecking(false));
+  }, []);
+
+  if (checking) {
+    return <OceanBackground />;
+  }
+  if (!user) {
+    return <HomePage onLogin={setUser} />;
+  }
+  return <DashboardApp key={user.username} user={user} onLogout={logout} />;
+}
+
+function DashboardApp({ user, onLogout }: { user: UserInfo; onLogout: () => void }) {
+  const isAdmin = user.role === 'admin';
   const [tab, setTab] = useState<Tab>('overview');
-  const [apartmentId, setApartmentId] = useState(DEFAULT_APARTMENT);
+  const [apartmentId, setApartmentId] = useState(user.apartment_id ?? DEFAULT_APARTMENT);
+  const [showPassword, setShowPassword] = useState(false);
+  const visibleTabs = TABS.filter((t) => isAdmin || !t.adminOnly);
 
   const health = useAsync(() => api.health(), []);
   const apartments = useAsync(() => api.apartments(), []);
@@ -78,7 +120,7 @@ function DashboardApp() {
           </div>
 
           <nav className="tabs" aria-label="Sayfalar">
-            {TABS.map((t) => (
+            {visibleTabs.map((t) => (
               <button
                 key={t.id}
                 type="button"
@@ -94,14 +136,36 @@ function DashboardApp() {
           <div className={`health ${online ? 'is-online' : backendDown ? 'is-offline' : ''}`}>
             <span className="health__dot" />
             {online
-              ? `Model v${health.data?.model_version} · ${health.data?.known_apartments_count} daire`
+              ? isAdmin
+                ? `Model v${health.data?.model_version} · ${health.data?.known_apartments_count} daire`
+                : 'Sistem çevrimiçi'
               : backendDown
-                ? 'Backend kapalı'
+                ? 'Sunucu kapalı'
                 : 'Bağlanıyor…'}
+          </div>
+
+          <div className="user-menu">
+            <span className="user-menu__name">
+              {isAdmin ? 'Yönetici' : (user.apartment_id ?? user.username).replace('APT_', 'Daire ')}
+            </span>
+            <button
+              type="button"
+              className="icon-btn"
+              onClick={() => setShowPassword(true)}
+              aria-label="Şifre değiştir"
+              title="Şifre değiştir"
+            >
+              <KeyIcon />
+            </button>
+            <button type="button" className="icon-btn" onClick={onLogout} aria-label="Çıkış yap" title="Çıkış yap">
+              <LogoutIcon />
+            </button>
           </div>
         </header>
 
-        {backendDown && (
+        {showPassword && <ChangePasswordDialog onClose={() => setShowPassword(false)} />}
+
+        {backendDown && isAdmin && (
           <div className="error error--big">
             <strong>Backend’e bağlanılamadı.</strong> Terminalde{' '}
             <code>python -m uvicorn backend.app.main:app --reload --port 8000</code> komutunun çalıştığından emin
@@ -109,9 +173,15 @@ function DashboardApp() {
           </div>
         )}
 
-        <div className="toolbar">
-          <ApartmentPicker apartments={apartments.data} value={apartmentId} onChange={setApartmentId} />
-        </div>
+        {backendDown && !isAdmin && (
+          <div className="error error--big">Sunucuya şu an ulaşılamıyor. Lütfen biraz sonra tekrar deneyin.</div>
+        )}
+
+        {isAdmin && tab !== 'accounts' && (
+          <div className="toolbar">
+            <ApartmentPicker apartments={apartments.data} value={apartmentId} onChange={setApartmentId} />
+          </div>
+        )}
 
         <main key={tab} className="page-transition">
           {tab === 'overview' && (
@@ -125,8 +195,9 @@ function DashboardApp() {
           {tab === 'consumption' && (
             <Consumption apartmentId={apartmentId} daily={daily.data} dailyError={daily.error} />
           )}
-          {tab === 'anomalies' && <Anomalies apartmentId={apartmentId} />}
-          {tab === 'alerts' && <AlertsPanel apartmentId={apartmentId} />}
+          {tab === 'anomalies' && <Anomalies apartmentId={apartmentId} isAdmin={isAdmin} />}
+          {tab === 'alerts' && <AlertsPanel apartmentId={apartmentId} isAdmin={isAdmin} />}
+          {tab === 'accounts' && isAdmin && <AccountsPage />}
         </main>
 
         <footer className="footer">

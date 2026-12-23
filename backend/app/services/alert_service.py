@@ -25,6 +25,7 @@ logger = logging.getLogger("waterwise.alerts")
 
 RISK_ORDER = {"low": 1, "medium": 2, "high": 3}
 ACTIVE_ALERT_STATUSES = ("open", "notified", "reminded")
+USER_RESPONDED_STATUSES = ("resolved_false_alarm", "resolved_by_user", "escalated")
 CLOSED_ALERT_STATUSES = (
     "resolved_false_alarm",
     "resolved_by_user",
@@ -190,7 +191,9 @@ def respond_to_alert(
     now = now or datetime.utcnow()
     alert = get_alert_by_token(db, token)
 
-    if alert.responded_at is not None or alert.status in CLOSED_ALERT_STATUSES:
+    if alert.status in USER_RESPONDED_STATUSES or (
+        alert.responded_at is not None and alert.status != "resolved_auto_normal"
+    ):
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
             detail=f"Bu yanıt bağlantısı daha önce kullanılmış (mevcut durum: {alert.status}).",

@@ -73,6 +73,15 @@ class Settings(BaseSettings):
     FROM_EMAIL: str = ""
     SMTP_USE_TLS: bool = True
 
+    # Kimlik Doğrulama (Giriş) Ayarları
+    # AUTH_SECRET_KEY boşsa backend/.auth_secret dosyasında otomatik üretilip saklanır.
+    AUTH_SECRET_KEY: str = ""
+    AUTH_TOKEN_HOURS: int = 12
+    ADMIN_USERNAME: str = "admin"
+    ADMIN_PASSWORD: str = "admin123"
+    # Otomatik oluşturulan hesapların şifrelerinin yazıldığı dosya (git'e eklenmez)
+    CREDENTIALS_FILE: Path = BACKEND_DIR / "kullanici_sifreleri.txt"
+
     @field_validator("DATABASE_URL", mode="before")
     @classmethod
     def _resolve_relative_sqlite(cls, v):
@@ -87,6 +96,7 @@ class Settings(BaseSettings):
         "ALERT_SCHEDULER_INTERVAL_SECONDS",
         "SCAN_INTERVAL_SECONDS",
         "SIM_STEP_HOURS",
+        "AUTH_TOKEN_HOURS",
         mode="before",
     )
     @classmethod

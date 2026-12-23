@@ -346,3 +346,12 @@ curl -X POST "http://127.0.0.1:8000/api/v1/anomalies/simulate-demo" \
    - Veritabanı ve model girdi çağrılarında ISO-8601 UTC (`timestamp_utc`, sonu `Z` ile biten) kullanılır.
    - Arayüzde kullanıcıya göstermek için `timestamp_local` alanı hazırdır (İsveç saati Europe/Stockholm).
 
+
+## Giriş Sistemi (Kullanıcı / Yönetici)
+
+- Uygulama açılışında her daire için bir hesap (kullanıcı adı = daire adı, ör. `APT_011`) ve bir yönetici hesabı otomatik oluşturulur.
+- Şifreler veritabanındaki `users` tablosunda **yalnızca PBKDF2-SHA256 özeti (hash)** olarak tutulur; düz metin şifre saklanmaz.
+- Yeni oluşturulan hesapların şifreleri `backend/kullanici_sifreleri.txt` dosyasına yazılır (git'e eklenmez).
+- Yönetici bilgileri `.env` içindeki `ADMIN_USERNAME` / `ADMIN_PASSWORD` ile belirlenir (varsayılan `admin` / `admin123`; yalnızca ilk oluşturmada kullanılır).
+- Şifre sıfırlama: `python -m backend.scripts.reset_password APT_011` (rastgele) veya `python -m backend.scripts.reset_password admin YeniSifre`.
+- Yetkiler: daire hesabı yalnızca kendi dairesinin verisini görür; kaçak simülasyonu, test uyarısı, teknik servis durumu güncelleme, tarayıcı kontrolü ve hesap listesi yalnızca yöneticiye açıktır. E-postadaki `/respond/<token>` bağlantıları giriş gerektirmez.

@@ -19,10 +19,11 @@ from fastapi.responses import JSONResponse, RedirectResponse
 
 from backend.app.config import settings
 from backend.app.database import SessionLocal, init_db
-from backend.app.routers import alerts, anomalies, apartments, consumption, health, scanner
+from backend.app.routers import alerts, anomalies, apartments, auth, consumption, health, scanner
 from backend.app.services.ai_service import get_detector
 from backend.app.services.alert_scanner import alert_scanner
 from backend.app.services.alert_service import process_alert_timeouts
+from backend.app.services.auth_service import ensure_default_users
 from src.predict import WaterWiseInputError, WaterWiseModelError
 
 # Loglama ayarı
@@ -52,6 +53,15 @@ async def lifespan(app: FastAPI) -> AsyncGenerator:
     # 1. Veritabanı tablolarını oluştur
     init_db()
     logger.info("Veritabanı tabloları doğrulandı.")
+
+    # 1b. Yönetici ve daire giriş hesaplarını (eksikse) oluştur
+    db = SessionLocal()
+    try:
+        ensure_default_users(db)
+    except Exception as e:
+        logger.error(f"Varsayılan giriş hesapları oluşturulamadı: {e}")
+    finally:
+        db.close()
 
     # 2. AI modelini uygulama açılışında BİR KEZ belleğe yükle (soğuk başlatmayı önler)
     try:
@@ -146,6 +156,7 @@ async def waterwise_model_error_handler(request: Request, exc: WaterWiseModelErr
 
 # Router Kayıtları
 app.include_router(health.router)
+app.include_router(auth.router, prefix=settings.API_V1_STR)
 app.include_router(apartments.router, prefix=settings.API_V1_STR)
 app.include_router(consumption.router, prefix=settings.API_V1_STR)
 app.include_router(anomalies.router, prefix=settings.API_V1_STR)

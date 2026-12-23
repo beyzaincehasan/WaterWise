@@ -15,11 +15,30 @@ import type {
   ServiceRequestItem,
   ServiceRequestUpdate,
   AlertItem,
+  LoginResponse,
+  UserInfo,
+  UserListItem,
 } from './types';
 
 const BASE_URL: string =
   // Varsayılan: aynı adres; Vite proxy /api isteklerini backend'e aktarır (localhost, LAN veya tünel)
   (import.meta.env.VITE_API_URL as string | undefined) ?? '';
+
+const TOKEN_KEY = 'waterwise.token';
+
+/** Oturum token'ı tarayıcıda saklanır; sayfa yenilense de giriş korunur. */
+export const authStore = {
+  get: (): string | null => localStorage.getItem(TOKEN_KEY),
+  set: (token: string) => localStorage.setItem(TOKEN_KEY, token),
+  clear: () => localStorage.removeItem(TOKEN_KEY),
+};
+
+let onUnauthorized: (() => void) | null = null;
+
+/** Oturum düşünce (401) çağrılacak fonksiyonu kaydeder (ör. giriş ekranına dön). */
+export function setUnauthorizedHandler(handler: (() => void) | null) {
+  onUnauthorized = handler;
+}
 
 type QueryValue = string | number | boolean | null | undefined;
 
@@ -36,13 +55,23 @@ function buildQuery(params: Record<string, QueryValue>): string {
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   let response: Response;
+  const token = authStore.get();
   try {
     response = await fetch(`${BASE_URL}${path}`, {
       ...init,
-      headers: { 'Content-Type': 'application/json', ...(init?.headers ?? {}) },
+      headers: {
+        'Content-Type': 'application/json',
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        ...(init?.headers ?? {}),
+      },
     });
   } catch {
     throw new Error('Backend’e ulaşılamadı. Sunucunun 8000 portunda çalıştığından emin ol.');
+  }
+
+  if (response.status === 401 && token && !path.startsWith('/api/v1/auth/login')) {
+    authStore.clear();
+    onUnauthorized?.();
   }
 
   if (!response.ok) {
@@ -67,6 +96,22 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 const apt = (id: string) => `/api/v1/apartments/${encodeURIComponent(id)}`;
 
 export const api = {
+  login: (username: string, password: string) =>
+    request<LoginResponse>('/api/v1/auth/login', {
+      method: 'POST',
+      body: JSON.stringify({ username, password }),
+    }),
+
+  me: () => request<UserInfo>('/api/v1/auth/me'),
+
+  changePassword: (currentPassword: string, newPassword: string) =>
+    request<UserInfo>('/api/v1/auth/change-password', {
+      method: 'POST',
+      body: JSON.stringify({ current_password: currentPassword, new_password: newPassword }),
+    }),
+
+  users: () => request<UserListItem[]>('/api/v1/auth/users'),
+
   health: () => request<HealthResponse>('/health'),
 
   apartments: () => request<ApartmentListItem[]>('/api/v1/apartments'),

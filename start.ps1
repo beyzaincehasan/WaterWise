@@ -1,4 +1,4 @@
-﻿# ==============================================================================
+# ==============================================================================
 # WaterWise - Tek komutla başlatma betiği (start.ps1)
 #
 # 1. Cloudflare Tunnel'ı açar ve yeni public adresi alır (http2: QUIC engelli ağlarda da hızlı bağlanır)
@@ -18,9 +18,10 @@ $ErrorActionPreference = 'Stop'
 $Root = $PSScriptRoot
 $LogDir = Join-Path $Root '.run-logs'
 $EnvFile = Join-Path $Root 'backend\.env'
-$Python = Join-Path $Root 'venv\Scripts\python.exe'
+$Python = Join-Path $Root 'backend\.venv\Scripts\python.exe'
+if (-not (Test-Path $Python)) { $Python = Join-Path $Root 'venv\Scripts\python.exe' }
 $FrontendPort = 5173
-$BackendPort = 8000
+$BackendPort = 8001
 
 New-Item -ItemType Directory -Force -Path $LogDir | Out-Null
 

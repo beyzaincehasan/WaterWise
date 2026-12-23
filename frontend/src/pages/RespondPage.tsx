@@ -18,6 +18,7 @@ const ALERT_STATUS_LABEL: Record<string, string> = {
   reminded: 'Hatırlatma Gönderildi',
   resolved_false_alarm: 'Sorun Yok (Yanlış Alarm)',
   resolved_by_user: 'Kullanıcı Çözdü',
+  resolved_auto_normal: 'Tüketim Normale Döndü',
   escalated: 'Teknik Ekibe Aktarıldı',
 };
 
@@ -148,6 +149,15 @@ export function RespondPage({ token }: { token: string }) {
                   <strong>Bu yanıt bağlantısı daha önce kullanılmış.</strong>
                   <p className="muted">
                     Mevcut durum: {ALERT_STATUS_LABEL[data.status] ?? data.status}
+                  </p>
+                </div>
+              )}
+
+              {!result && !data.already_responded && data.status === 'resolved_auto_normal' && (
+                <div className="respond-notice respond-notice--info">
+                  <strong>Son taramada tüketim normale dönmüş görünüyor.</strong>
+                  <p className="muted">
+                    Yine de aşağıdan kontrol sonucunuzu veya teknik ekip talebinizi bildirebilirsiniz.
                   </p>
                 </div>
               )}

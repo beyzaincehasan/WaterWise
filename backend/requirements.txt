@@ -15,3 +15,6 @@ scipy==1.18.1
 joblib==1.6.0
 pyarrow==26.0.0
 tzdata==2026.5
+
+# Test bağımlılığı (FastAPI TestClient)
+httpx2

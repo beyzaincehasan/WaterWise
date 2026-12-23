@@ -15,14 +15,28 @@ from backend.app.schemas import (
     DailyConsumptionItem,
     FixtureBreakdownItem,
 )
+from backend.app.models import User
 from backend.app.services.ai_service import evaluate_hours_range
+from backend.app.services.auth_service import check_apartment_access, get_current_user
 from backend.app.services.consumption_service import (
     get_apartment_stats,
     get_daily_consumption,
     get_fixture_breakdown,
 )
 
-router = APIRouter(prefix="/apartments", tags=["Tüketim Analizi"])
+def _own_apartment_only(
+    apartment_id: str = Path(..., description="Daire kimliği (ör. APT_011)"),
+    user: User = Depends(get_current_user),
+) -> None:
+    """Sakin hesapları yalnızca kendi dairelerinin tüketim verisine erişebilir."""
+    check_apartment_access(user, apartment_id)
+
+
+router = APIRouter(
+    prefix="/apartments",
+    tags=["Tüketim Analizi"],
+    dependencies=[Depends(_own_apartment_only)],
+)
 
 
 @router.get(

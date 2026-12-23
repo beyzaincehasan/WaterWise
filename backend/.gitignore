@@ -11,3 +11,7 @@ __pycache__/
 *.pyo
 .pytest_cache/
 
+
+# Giriş sistemi: otomatik üretilen şifre listesi ve imza anahtarı
+kullanici_sifreleri.txt
+.auth_secret

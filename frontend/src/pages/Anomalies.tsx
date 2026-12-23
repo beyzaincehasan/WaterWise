@@ -4,7 +4,7 @@ import { AnomalyFeed } from '../components/AnomalyFeed';
 import { LeakSimulator } from '../components/LeakSimulator';
 import { AlertBanner } from '../components/AlertBanner';
 
-export function Anomalies({ apartmentId }: { apartmentId: string }) {
+export function Anomalies({ apartmentId, isAdmin }: { apartmentId: string; isAdmin: boolean }) {
   const [refreshKey, setRefreshKey] = useState(0);
   const [alarm, setAlarm] = useState<DemoSimulateResponse['results'][number] | null>(null);
 
@@ -45,10 +45,14 @@ export function Anomalies({ apartmentId }: { apartmentId: string }) {
         </div>
       </section>
 
-      <div className="grid-2 grid-2--wide-right">
-        <LeakSimulator apartmentId={apartmentId} onDone={handleDone} />
+      {isAdmin ? (
+        <div className="grid-2 grid-2--wide-right">
+          <LeakSimulator apartmentId={apartmentId} onDone={handleDone} />
+          <AnomalyFeed apartmentId={apartmentId} refreshKey={refreshKey} canSeeAll />
+        </div>
+      ) : (
         <AnomalyFeed apartmentId={apartmentId} refreshKey={refreshKey} />
-      </div>
+      )}
     </div>
   );
 }
